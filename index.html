@@ -1725,7 +1725,7 @@ function toggleMusic(forceStart) {
     if (bgMusic.networkState === 3 || bgMusic.readyState === 0) {
       bgMusic.load();
     }
-    bgMusic.volume = 0.6;
+    bgMusic.volume = 0.3;
     var playPromise = bgMusic.play();
     if (playPromise !== undefined) {
       playPromise.then(function () {
