@@ -1684,7 +1684,6 @@ function setMusicUI(isPlaying) {
   if (btn) btn.setAttribute('aria-pressed', mOn ? 'true' : 'false');
 }
 
-// Sinkronisasi otomatis dengan status asli elemen <audio>
 if (bgMusic) {
   bgMusic.addEventListener('play', function () {
     setMusicUI(true);
@@ -1701,9 +1700,9 @@ if (bgMusic) {
   bgMusic.addEventListener('error', function () {
     setMusicUI(false);
     var err = bgMusic.error;
-    var msg = 'File audio gagal dimuat.';
+    var msg = 'File musik-betawi.mp3 gagal dimuat.';
     if (err) {
-      if (err.code === 4) msg = 'File audio tidak ditemukan (404) atau format tidak didukung.';
+      if (err.code === 4) msg = 'File musik-betawi.mp3 tidak ditemukan (404) atau format tidak didukung.';
       else if (err.code === 2) msg = 'Koneksi terputus saat memuat audio.';
       else if (err.code === 3) msg = 'File audio rusak atau gagal didekode browser.';
     }
@@ -1713,6 +1712,7 @@ if (bgMusic) {
 }
 
 function toggleMusic(forceStart) {
+  if (!bgMusic) bgMusic = $('bg-music');
   if (!bgMusic) {
     toast('Elemen audio tidak ditemukan.');
     return;
@@ -1721,7 +1721,11 @@ function toggleMusic(forceStart) {
   var shouldPlay = (typeof forceStart === 'boolean') ? forceStart : bgMusic.paused;
 
   if (shouldPlay) {
-    bgMusic.volume = 0.6; // atur volume 0.1 - 1.0
+    // Jika sebelumnya gagal dimuat (networkState = 3 / NO_SOURCE), muat ulang
+    if (bgMusic.networkState === 3 || bgMusic.readyState === 0) {
+      bgMusic.load();
+    }
+    bgMusic.volume = 0.6;
     var playPromise = bgMusic.play();
     if (playPromise !== undefined) {
       playPromise.then(function () {
@@ -1731,7 +1735,7 @@ function toggleMusic(forceStart) {
         if (err && err.name === 'NotAllowedError') {
           toast('Ketuk tombol musik di kanan atas untuk memutar lagu.');
         } else if (err && err.name === 'NotSupportedError') {
-          toast('File audio tidak ditemukan atau format tidak didukung.');
+          toast('File musik-betawi.mp3 tidak ditemukan (404) di server.');
         } else {
           toast('Gagal memutar musik latar.');
         }
@@ -2432,7 +2436,6 @@ function toggleMusic(forceStart) {
         if ($('btn-music')) {
           $('btn-music').addEventListener('click', function () {
             toggleMusic();
-            toast(mOn ? 'Musik latar diputar' : 'Musik latar dimatikan');
           });
         }
 
