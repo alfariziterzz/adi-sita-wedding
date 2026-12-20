@@ -1673,30 +1673,73 @@
 var bgMusic = $('bg-music');
 var mOn = false;
 
+function setMusicUI(isPlaying) {
+  mOn = !!isPlaying;
+  var eq = $('music-eq');
+  if (eq) eq.classList.toggle('playing', mOn);
+  var btn = $('btn-music');
+  if (btn) btn.setAttribute('aria-pressed', mOn ? 'true' : 'false');
+}
+
+// Sinkronisasi otomatis dengan status asli elemen <audio>
+if (bgMusic) {
+  bgMusic.addEventListener('play', function () {
+    setMusicUI(true);
+  });
+
+  bgMusic.addEventListener('pause', function () {
+    setMusicUI(false);
+  });
+
+  bgMusic.addEventListener('ended', function () {
+    setMusicUI(false);
+  });
+
+  bgMusic.addEventListener('error', function () {
+    setMusicUI(false);
+    var err = bgMusic.error;
+    var msg = 'File audio gagal dimuat.';
+    if (err) {
+      if (err.code === 4) msg = 'File audio tidak ditemukan (404) atau format tidak didukung.';
+      else if (err.code === 2) msg = 'Koneksi terputus saat memuat audio.';
+      else if (err.code === 3) msg = 'File audio rusak atau gagal didekode browser.';
+    }
+    toast(msg);
+    console.error('[Audio Error]', msg, bgMusic.currentSrc);
+  });
+}
+
 function toggleMusic(forceStart) {
-  if (!bgMusic) return;
-  var shouldPlay = (typeof forceStart === 'boolean') ? forceStart : !mOn;
+  if (!bgMusic) {
+    toast('Elemen audio tidak ditemukan.');
+    return;
+  }
+
+  var shouldPlay = (typeof forceStart === 'boolean') ? forceStart : bgMusic.paused;
 
   if (shouldPlay) {
-    bgMusic.volume = 0.6; // atur volume 0.1 - 1.0 sesuai selera
+    bgMusic.volume = 0.6; // atur volume 0.1 - 1.0
     var playPromise = bgMusic.play();
     if (playPromise !== undefined) {
       playPromise.then(function () {
-        mOn = true;
-        if ($('music-eq')) $('music-eq').classList.add('playing');
-      }).catch(function () {
-        // Browser memblokir autoplay sebelum ada interaksi
-        mOn = false;
-        if ($('music-eq')) $('music-eq').classList.remove('playing');
+        setMusicUI(true);
+      }).catch(function (err) {
+        setMusicUI(false);
+        if (err && err.name === 'NotAllowedError') {
+          toast('Ketuk tombol musik di kanan atas untuk memutar lagu.');
+        } else if (err && err.name === 'NotSupportedError') {
+          toast('File audio tidak ditemukan atau format tidak didukung.');
+        } else {
+          toast('Gagal memutar musik latar.');
+        }
+        console.warn('[Audio Play Blocked/Error]', err);
       });
     } else {
-      mOn = true;
-      if ($('music-eq')) $('music-eq').classList.add('playing');
+      setMusicUI(true);
     }
   } else {
     bgMusic.pause();
-    mOn = false;
-    if ($('music-eq')) $('music-eq').classList.remove('playing');
+    setMusicUI(false);
   }
 }
 
