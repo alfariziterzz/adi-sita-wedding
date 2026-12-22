@@ -2406,6 +2406,15 @@ function toggleMusic(forceStart) {
         ORIGINAL_HTML = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
 
         // Parameter tamu ?to=
+        // Sembunyikan section Amplop Digital & menu Hadiah jika link pakai &nogift=1
+var hideGift = getQueryParam('nogift') === '1' || getQueryParam('gift') === '0';
+if (hideGift) {
+  var giftSec = $('sec-gift');
+  if (giftSec) giftSec.hidden = true;
+
+  var giftNav = document.querySelector('#bottom-nav a[href="#sec-gift"]');
+  if (giftNav) giftNav.hidden = true;
+}
         var guest = getGuestInfo();
         setText('cover-guest', guest.name);
         if (guest.hasParam && $('rsvp-name')) {
